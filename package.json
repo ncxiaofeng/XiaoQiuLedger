@@ -1,6 +1,6 @@
 {
   "name": "xiaoqiu-ledger",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "小秋记账 —— 微信小程序 + Capacitor/Vite/Vue 3 多平台开发版（Web / iOS / Android）",
   "keywords": [

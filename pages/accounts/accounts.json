@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "account-card": "/components/account-card/account-card"
+  },
+  "navigationBarTitleText": "账户"
+}

@@ -1,0 +1,48 @@
+/* 只写账户页独有的排版 */
+
+.sum {
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.sum-item {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8rpx;
+  box-sizing: border-box;
+}
+
+.sum-item + .sum-item {
+  border-left: 1rpx solid var(--c-line);
+}
+
+.sum-num {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-top: 8rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sum-net .tiny,
+.sum-net .sum-num {
+  color: var(--c-primary-deep);
+}
+
+.archived-bar {
+  text-align: center;
+  padding: 8rpx 0 16rpx;
+  color: var(--c-primary-deep);
+}
+
+.tip {
+  padding: 0 8rpx 16rpx;
+  line-height: 1.5;
+}
+
+/* 编辑时类型不可改：视觉上也要看得出来，否则用户会一直点它 */
+.option-locked {
+  opacity: .55;
+}

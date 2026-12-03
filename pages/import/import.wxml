@@ -1,0 +1,258 @@
+<view class="page {{themeClass}} {{stage === 'preview' || stage === 'done' ? 'has-actionbar' : ''}}">
+
+  <!-- ========== 适配器没加载上：说清是什么、以及怎么修 ========== -->
+  <view wx:if="{{adapterErrors.length}}" class="card alert">
+    <view class="card-title">有账单适配器没加载上</view>
+    <view wx:for="{{adapterErrors}}" wx:key="*this" class="small">{{item}}</view>
+    <view class="tiny mt">
+      先点一下工具栏的「编译」（或 Ctrl/Cmd + B）重新编译一次 ——
+      新增的代码文件不会被「自动热重载」带上。还不行就：工具 → 清除缓存 → 全部清除，再编译。
+      两种情况都不行的话，把上面那句话原样发给开发者。
+    </view>
+  </view>
+
+  <!-- ========== 上次导入没走完 ========== -->
+  <view wx:if="{{pendingImport}}" class="card alert">
+    <view class="card-title">上次导入没做完</view>
+    <view class="small">有一批账导到一半就中断了（可能小程序被杀掉，或存储写满）。</view>
+    <view class="btn btn-danger btn-block mt" hover-class="btn-hover" bindtap="onRollbackPending">回滚那一批</view>
+  </view>
+
+  <!-- ============================================================ -->
+  <!-- 第一步：拿输入 -->
+  <!-- ============================================================ -->
+  <block wx:if="{{stage === 'pick'}}">
+    <view class="card">
+      <view class="card-title">导入账单</view>
+      <view class="tiny">
+        支持微信支付导出的账单文件（xlsx）。先用微信的「账单 → 导出账单」拿到文件，
+        发到「文件传输助手」，再从下面选它。
+      </view>
+      <view class="btn btn-primary btn-block mt" hover-class="btn-hover" bindtap="onPickFile">从聊天选文件</view>
+      <view class="btn btn-ghost btn-block mt" hover-class="btn-hover" bindtap="onPaste">从剪贴板粘贴</view>
+      <view class="tiny mt">
+        粘贴这条不挑格式、不挑编码，也不怕 iOS 解压麻烦 —— 把表格连表头一起复制过来就行。
+      </view>
+    </view>
+  </block>
+
+  <!-- ============================================================ -->
+  <!-- 第二步：逐行看一眼 -->
+  <!-- ============================================================ -->
+  <block wx:elif="{{stage === 'preview'}}">
+
+    <!-- 开户日会自动处理，**不用你做什么** —— 这里只是说一声免得你被后面的
+         "期初日期被改了" 吓一跳 -->
+    <view wx:if="{{openingConflicts.length}}" class="card note-card">
+      <view class="card-title">期初日期会自动往前挪</view>
+      <view class="tiny">
+        这些账户的期初日期比账单还晚，导入时会自动把它们挪到账单开始之前
+        （{{openingConflicts[0].earliest}}），并且保证"现在的余额"不变。
+        你不用做任何事。
+      </view>
+      <view wx:for="{{openingConflicts}}" wx:key="accountId" class="tiny note-item">
+        · {{item.name}}：{{item.openingDate}} → {{openingConflicts[0].earliest}}
+      </view>
+    </view>
+
+    <!-- 概况 -->
+    <view class="card">
+      <view class="card-title">{{fileName}}</view>
+      <view class="tiny">
+        共 {{stats.total}} 行 · 可导入 {{stats.ready}} · 疑似重复 {{stats.suspect}} ·
+        账本已有 {{stats.dup}} · 不计收支 {{stats.skip}}
+      </view>
+      <view class="tiny mt">已勾选 <text class="strong">{{stats.picked}}</text> 笔{{stats.noAccount ? '，还有 ' + stats.noAccount + ' 笔没选账户' : ''}}</view>
+      <view class="btn-row">
+        <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onSelectReady">只勾可导入</view>
+        <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onSelectAll">全勾</view>
+        <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onSelectClear">全不勾</view>
+      </view>
+    </view>
+
+    <!-- 账户对应：一句话问一次，不用每行问 -->
+    <view class="card">
+      <view class="card-title">账户对应</view>
+      <view class="tiny">
+        账单里的「支付方式」和「从哪到哪」对上你的哪个账户。点一行就能改，也可以直接新建。
+      </view>
+      <view wx:for="{{hints}}" wx:key="hint" class="hint-row tappable" hover-class="tappable-hover"
+            data-hint="{{item.hint}}" bindtap="onPickHintAccount">
+        <view class="hint-left">
+          <text class="body">{{item.label}}</text>
+          <text class="tiny">{{item.count}} 笔 · 合计 {{item.amountText}}</text>
+        </view>
+        <view class="hint-right {{item.needsPick ? 'need-pick' : ''}}">
+          {{item.accountName || '选账户 / 新建'}} ›
+        </view>
+      </view>
+    </view>
+
+    <!-- 现在有多少钱：**这是账户余额唯一的输入**
+         （期初余额、期初日期都由它推出来，用户不需要知道那两个） -->
+    <view wx:if="{{balanceInputs.length}}" class="card">
+      <view class="card-title">现在有多少钱</view>
+      <view class="tiny">
+        打开微信/手机银行看一眼，把每个账户现在实际有多少填上。
+        导入完余额就等于你填的数 —— 不用自己去算"三个月前有多少"。
+      </view>
+      <view wx:for="{{balanceInputs}}" wx:key="accountId" class="field">
+        <text class="field-label">{{item.name}}</text>
+        <input class="field-input" type="digit" value="{{item.value}}"
+               data-account-id="{{item.accountId}}" bindinput="onBalanceInput" placeholder="现在实际有" />
+      </view>
+      <view class="tiny mt">
+        框里已经填好的是程序当前算出来的余额。和实际不一样就改掉它 ——
+        导入完余额就会等于你填的这个数。（不改也行：那就保持现在的余额不变，
+        导入的历史只解释钱是怎么来的。）
+      </view>
+      <!-- ⚠️ 这张列表**只含这份账单用到的账户**（导支付宝时不会列出微信零钱，
+           导微信时不会列出余额宝、花呗）。不说清的话，用户会以为"我把余额都填了"，
+           可另一份账单的那几个账户还停在程序算出来的数上 —— 于是他拿所有账户的余额加总，
+           跟账户页的净资产对不上，来问是不是算错了（2026-10-12 就是这么问的）。 -->
+      <view class="tiny mt">
+        这里只列这份账单用到的账户。其余账户（这次没出现的那些）的余额在这里改不了，
+        要去账户页逐个改。
+      </view>
+    </view>
+
+    <!-- 逐行 -->
+    <view class="card">
+      <view class="card-title">逐行确认</view>
+      <view class="tiny">点一行切换勾选；点分类可以改 —— 改一个商家的，同商家的其它笔会跟着变；
+        点账户名只改这一笔（整档改在上面「账户对应」里）。疑似重复默认没勾 —— 真的是两笔就勾上它。</view>
+
+      <view wx:for="{{rows}}" wx:key="index"
+            class="prow {{item.include ? 'prow-on' : 'prow-off'}}"
+            data-index="{{item.index}}" bindtap="onToggleRow">
+        <view class="prow-check">{{item.include ? '✓' : ''}}</view>
+        <view class="prow-main">
+          <view class="prow-line1">
+            <text class="prow-summary">{{item.summary}}</text>
+            <text class="prow-amount amount {{item.rawScene === 'income' || item.rawScene === 'refund' ? 'amt-in' : 'amt-out'}}">{{item.amountText}}</text>
+          </view>
+          <view class="prow-line2">
+            <text class="tiny">{{item.dateLabel}}</text>
+            <!-- 转账显示"从哪到哪"：这一行是转账时最该看清的东西 -->
+            <text wx:if="{{item.rawScene === 'transfer'}}" class="tiny ppath">{{item.pathText}}</text>
+            <!-- 点账户名可以只改这一笔（整档改在上面「账户对应」里） -->
+            <text wx:if="{{item.status === 'new' && item.rawScene !== 'transfer'}}"
+                  class="pacc {{item.rowAccountSet ? 'pacc-set' : ''}}"
+                  data-index="{{item.index}}" catchtap="onPickRowAccount">{{item.accountName || '选账户'}} ›</text>
+            <text wx:if="{{item.status === 'new' && item.rawScene !== 'transfer'}}" class="pcate" data-index="{{item.index}}" catchtap="onOpenCat">{{item.category || '选分类'}}</text>
+            <text wx:if="{{item.status === 'new' && item.categorySource === 'history'}}" class="cat-source">记忆</text>
+            <text wx:if="{{item.status === 'new' && item.categorySource === 'rule'}}" class="cat-source">规则</text>
+            <text wx:if="{{item.status === 'new' && item.categorySource === 'learned'}}" class="cat-source">跟随</text>
+            <text wx:if="{{item.status === 'new' && item.categorySource === 'user'}}" class="cat-source">已选</text>
+            <text wx:if="{{item.status !== 'new'}}" class="ptag {{item.status === 'suspect' ? 'ptag-warn' : ''}}" data-index="{{item.index}}" catchtap="onShowReason">{{item.statusLabel}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="btn btn-plain btn-block" hover-class="btn-hover" bindtap="onCancelPreview">不导了，重选一个文件</view>
+  </block>
+
+  <!-- ============================================================ -->
+  <!-- 第三步：导完了 -->
+  <!-- ============================================================ -->
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">导入完成</view>
+      <view class="small">写进去 {{lastResult.count}} 笔，涉及 {{lastResult.months.length}} 个月。</view>
+      <view wx:if="{{lastResult.problems.length}}" class="tiny mt">
+        有 {{lastResult.problems.length}} 行没进去（原因可以在上面重新分析时看到）。
+      </view>
+      <view wx:if="{{balanceFixed.length}}" class="tiny mt">
+        余额已对上：<block wx:for="{{balanceFixed}}" wx:key="accountId">{{item.name}} {{item.actualText}}<text wx:if="{{index < balanceFixed.length - 1}}">、</text></block>
+      </view>
+      <view wx:if="{{balanceFailed.length}}" class="tiny mt">
+        有账户的期初没改成：{{balanceFailed}}
+      </view>
+      <!-- 导完之后最容易发生的下一步就是"去账户页看看数对不对"。
+           所以这里直接把"哪些没动"和"去哪儿改"说清楚。 -->
+      <view class="tiny mt">
+        只动了这份账单用到的账户。别的账户余额一个字没改 ——
+        要核对/修改，去账户页：点账户 → 填「现在有多少钱」→ 保存，
+        那里的净资产就是各账户余额加起来的数。
+      </view>
+      <view class="btn btn-primary btn-block mt" hover-class="btn-hover" bindtap="onGoList">去明细页看看</view>
+      <view class="btn btn-ghost btn-block mt" hover-class="btn-hover" bindtap="onCancelPreview">再导一份</view>
+      <view class="btn btn-danger btn-block mt" hover-class="btn-hover" data-id="{{lastResult.batchId}}" bindtap="onUndoBatch">撤销这一批</view>
+    </view>
+  </block>
+
+  <!-- ========== 导入批次（一直显示） ========== -->
+  <view class="card">
+    <view class="card-title">导入批次</view>
+    <block wx:if="{{hasBatches}}">
+      <view wx:for="{{batches}}" wx:key="id" class="batch-row">
+        <view class="batch-left">
+          <view class="body">{{item.label}}</view>
+          <view class="tiny">{{item.count}} 笔{{item.fileName ? ' · ' + item.fileName : ''}}</view>
+        </view>
+        <view class="btn btn-danger batch-btn" hover-class="btn-hover"
+              data-id="{{item.id}}" bindtap="onUndoBatch">撤销</view>
+      </view>
+    </block>
+    <view wx:else class="tiny">还没有导入过。</view>
+  </view>
+
+  <!-- ========== 底部操作条 ========== -->
+  <view wx:if="{{stage === 'preview'}}" class="actionbar">
+    <view class="btn {{busy || !stats.picked ? 'btn-disabled' : 'btn-primary'}} btn-block"
+          hover-class="btn-hover" bindtap="onCommit">
+      导入勾选的 {{stats.picked}} 笔
+    </view>
+  </view>
+
+  <!-- ========== 分类选择弹层 ========== -->
+  <view wx:if="{{showCatSheet}}" class="sheet-mask" catchtap="onCloseCatSheet" catchtouchmove="onNoop">
+    <view class="sheet" catchtap="onNoop">
+      <view class="sheet-title">{{catSheetSummary}}</view>
+      <view class="options">
+        <view wx:for="{{catOptions}}" wx:key="name"
+              class="option {{item.active ? 'option-active' : ''}}"
+              data-name="{{item.name}}" bindtap="onPickCat">{{item.name}}</view>
+      </view>
+      <view class="sheet-actions">
+        <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onCloseCatSheet">取消</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 账户选择 / 新建弹层 ========== -->
+  <view wx:if="{{showPick}}" class="sheet-mask" catchtap="onClosePickHint" catchtouchmove="onNoop">
+    <view class="sheet" catchtap="onNoop">
+      <view class="sheet-title">「{{pickHintLabel}}」记到哪个账户</view>
+      <view wx:if="{{pickMode === 'row'}}" class="tiny">就改这一笔 · {{pickHintAmount}}</view>
+      <view wx:else class="tiny">这一档 {{pickHintCount}} 笔 · 合计 {{pickHintAmount}}</view>
+
+      <block wx:if="{{model.accounts.length}}">
+        <view class="options mt">
+          <view wx:for="{{model.accounts}}" wx:key="id" class="option"
+                data-index="{{index}}" bindtap="onPickAccount">{{item.name}}</view>
+        </view>
+      </block>
+      <view wx:else class="tiny mt">还没有账户，下面直接建一个。</view>
+
+      <!-- 单独指定过的行，要能改回"跟大家一样" -->
+      <view wx:if="{{pickMode === 'row'}}" class="btn btn-ghost btn-block mt" hover-class="btn-hover"
+            bindtap="onClearRowAccount">改回按「支付方式」那一档</view>
+
+      <view class="divider"></view>
+      <view class="tiny">没有合适的？建一个新的（之后能在账户页改名字和种类）：</view>
+      <view class="field">
+        <input class="field-input" value="{{pickNewName}}" bindinput="onPickNewName" placeholder="账户名" />
+      </view>
+      <view class="btn btn-primary btn-block mt" hover-class="btn-hover" bindtap="onCreateAndPick">
+        新建「{{pickNewName}}」并选用
+      </view>
+
+      <view class="sheet-actions">
+        <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onClosePickHint">取消</view>
+      </view>
+    </view>
+  </view>
+
+</view>

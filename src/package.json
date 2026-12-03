@@ -1,0 +1,6 @@
+{
+  "name": "@xiaoqiu/web-src",
+  "private": true,
+  "type": "module",
+  "description": "多平台前端源码（Vite + Vue 3）。这里放 type=module 是为了让 node 直接 import 本目录的 .js；仓库根仍然是 CommonJS（tests/ 与 utils/ 依赖它）。"
+}

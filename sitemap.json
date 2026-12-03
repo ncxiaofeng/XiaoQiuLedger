@@ -1,0 +1,9 @@
+{
+  "desc": "小秋记账为纯本地应用，账本在用户自己的设备与网盘上，无对外内容页。参考：https://developers.weixin.qq.com/miniprogram/dev/framework/sitemap.html",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

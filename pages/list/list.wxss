@@ -1,0 +1,92 @@
+/* 只写明细页独有的排版 */
+
+/* 撤销条固定在顶部：删除是在列表任意位置发生的，条子如果跟着内容走，
+   用户在下面删完还得滚回顶部才点得到撤销，那这个撤销等于没有。
+   ⚠️ 没用 position: sticky —— 小程序对它的支持在各端不一致，fixed 稳。 */
+.undo-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 24rpx;
+  background: var(--c-warn-soft);
+  color: var(--c-warn-deep);
+  box-shadow: var(--shadow);
+}
+
+.undo-actions {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.undo-btn {
+  color: var(--c-primary-deep);
+  font-weight: 600;
+  padding: 8rpx 12rpx;
+}
+
+.undo-close {
+  color: var(--c-text-3);
+  padding: 8rpx 12rpx;
+}
+
+.filter {
+  margin-bottom: var(--gap);
+}
+
+.keyword {
+  text-align: left;
+}
+
+.chip-bar {
+  display: flex;
+  white-space: nowrap;
+  margin-top: 16rpx;
+}
+
+.chip {
+  flex-shrink: 0;
+  margin-right: 12rpx;
+  font-size: 26rpx;
+  min-height: 64rpx;
+  padding: 10rpx 22rpx;
+}
+
+.filter-sum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16rpx;
+}
+
+.clear {
+  color: var(--c-primary-deep);
+}
+
+/* 批量改账户：只在筛了某个账户时出现 */
+.move-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: var(--c-fill);
+  color: var(--c-primary-deep);
+}
+
+.day-card {
+  padding: 20rpx 28rpx;
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8rpx;
+}

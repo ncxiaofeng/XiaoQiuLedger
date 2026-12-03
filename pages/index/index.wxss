@@ -1,0 +1,67 @@
+/* 只写首页独有的排版 */
+
+/* 卡片标题行：左边标题、右边一个小链接 */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.head-link {
+  color: var(--c-primary-deep);
+  padding: 8rpx 14rpx 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--c-primary-soft);
+}
+
+/* 同步状态条：一条细的提醒，不是卡片 —— 它不该抢走主内容的注意力 */
+.sync-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 24rpx;
+  margin-bottom: var(--gap);
+  border-radius: var(--radius-sm);
+  background: var(--c-warn-soft);
+  color: var(--c-warn-deep);
+}
+
+.sync-bar-go {
+  font-size: 26rpx;
+  color: var(--c-primary-deep);
+  padding-left: 20rpx;
+  flex-shrink: 0;
+}
+
+.alert {
+  border-left: 6rpx solid var(--c-danger);
+}
+
+.alert-btn {
+  margin-top: 20rpx;
+}
+
+.more {
+  padding-top: 24rpx;
+  text-align: center;
+  color: var(--c-primary-deep);
+  font-weight: 600;
+}
+
+.balance-row {
+  min-height: 76rpx;
+  margin-top: 4rpx;
+  padding: 12rpx 18rpx;
+  border-radius: var(--radius-sm);
+  background: var(--c-primary-soft);
+}
+
+.balance-row .row-label {
+  color: var(--c-primary-deep);
+  font-weight: 600;
+}
+
+.empty-btn {
+  margin-top: 32rpx;
+}

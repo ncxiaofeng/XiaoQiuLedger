@@ -1,0 +1,48 @@
+{
+  "name": "xiaoqiu-ledger",
+  "version": "2.0.0",
+  "private": true,
+  "description": "小秋记账 —— 微信小程序 + Capacitor/Vite/Vue 3 多平台开发版（Web / iOS / Android）",
+  "keywords": [
+    "accounting",
+    "ledger",
+    "capacitor",
+    "vite",
+    "vue3",
+    "miniprogram"
+  ],
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "node scripts/build.mjs dev",
+    "build": "node scripts/build.mjs build",
+    "preview": "node scripts/build.mjs preview",
+    "test:core": "node tests/run-all.js",
+    "test:app": "node tests-app/bridge.test.js && node tests-app/ui-smoke.test.mjs",
+    "test:app:all": "node tests-app/run-all.mjs",
+    "test": "node tests/run-all.js && node tests-app/bridge.test.js && node tests-app/ui-smoke.test.mjs",
+    "cap:sync": "cap sync",
+    "cap:add:ios": "cap add ios",
+    "cap:add:android": "cap add android",
+    "cap:open:ios": "cap open ios",
+    "cap:open:android": "cap open android",
+    "cap:copy": "cap copy"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@vitejs/plugin-vue": "^5.2.0",
+    "acorn": "^8.12.1",
+    "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

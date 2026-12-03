@@ -1,0 +1,48 @@
+/* 只写这一行独有的排版；颜色、字号、标签、圆角一律走 app.wxss 的公共类 */
+
+.tx-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26rpx 4rpx;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+.tx-left {
+  flex: 1;
+  min-width: 0;           /* 没有它，长备注会把右边的金额挤出屏幕 */
+  margin-right: 20rpx;
+}
+
+.tx-title-line {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.tx-title {
+  font-size: 31rpx;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 8rpx;
+}
+
+.tx-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-amount {
+  font-size: 33rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}

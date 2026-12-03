@@ -1,0 +1,128 @@
+<view class="page {{themeClass}} has-actionbar">
+
+  <!-- ========== 汇总 ========== -->
+  <view class="card">
+    <view class="sum">
+      <view class="sum-item">
+        <view class="tiny">总资产</view>
+        <view class="sum-num amount">{{assetsText}}</view>
+      </view>
+      <view class="sum-item">
+        <view class="tiny">总负债</view>
+        <view class="sum-num amount">{{liabilitiesText}}</view>
+      </view>
+      <view class="sum-item sum-net">
+        <view class="tiny">净资产</view>
+        <view class="sum-num amount">{{netText}}</view>
+      </view>
+    </view>
+    <!-- 这三个数是怎么来的，直接写出来。
+         用户按"现在的余额"逐个填完之后，一定会拿计算器核对一遍总和 ——
+         那时候他要知道的就是"总资产不含负债、负债按欠多少算"这两件事。
+         （2026-10-12：用户核对时发现对不上，来问是不是算错了。） -->
+    <view class="tiny mt">
+      总资产 = 下面每个资产账户的余额相加；净资产 = 总资产 − 总负债
+      （负债账户算的是"现在还欠多少"）。
+    </view>
+    <view class="tiny">改某个账户的余额：点它 → 填「现在有多少钱」→ 保存，这里立刻跟着变。</view>
+  </view>
+
+  <!-- ========== 资产 ========== -->
+  <view class="card">
+    <view class="card-title">资产</view>
+    <block wx:if="{{assetList.length}}">
+      <account-card wx:for="{{assetList}}" wx:key="id" view="{{item}}"
+                    bind:cardtap="onEdit" bind:cardmenu="onLongPress"></account-card>
+    </block>
+    <view wx:else class="tiny">还没有资产账户</view>
+  </view>
+
+  <!-- ========== 负债 ========== -->
+  <view class="card">
+    <view class="card-title">负债</view>
+    <block wx:if="{{liabilityList.length}}">
+      <account-card wx:for="{{liabilityList}}" wx:key="id" view="{{item}}"
+                    bind:cardtap="onEdit" bind:cardmenu="onLongPress"></account-card>
+    </block>
+    <view wx:else class="tiny">还没有负债账户（信用卡、借款都算）</view>
+  </view>
+
+  <!-- ========== 已停用 ========== -->
+  <view wx:if="{{archivedCount}}" class="archived-bar">
+    <text class="tiny" bindtap="onToggleShowArchived">
+      {{showArchived ? '收起' : '显示'}}已停用的账户（{{archivedCount}} 个）
+    </text>
+  </view>
+
+  <view class="tip tiny">
+    停用账户只是把它从记账选择器里收起来，历史账目仍然计入净资产 —— 否则净资产会凭空少一块。
+  </view>
+
+  <!-- ========== 底部操作条 ========== -->
+  <view class="actionbar">
+    <view class="btn btn-primary btn-block" hover-class="btn-hover" bindtap="onAdd">新建账户</view>
+  </view>
+
+  <!-- ========== 新增 / 编辑表单 ========== -->
+  <view wx:if="{{showForm}}" class="sheet-mask" catchtap="onCloseForm" catchtouchmove="onNoop">
+    <view class="sheet" catchtap="onNoop">
+      <view class="sheet-title">{{isEdit ? '编辑账户' : '新建账户'}}</view>
+
+      <view class="field">
+        <text class="field-label">名称</text>
+        <input class="field-input" value="{{fName}}" bindinput="onName" placeholder="如：招行储蓄卡" />
+      </view>
+
+      <view class="slot">
+        <view class="slot-label tiny">类型{{isEdit ? '（建好后不能改）' : ''}}</view>
+        <view class="options">
+          <view wx:for="{{typeOptions}}" wx:key="id"
+                class="option {{item.active ? 'option-active' : ''}} {{isEdit ? 'option-locked' : ''}}"
+                data-id="{{item.id}}" bindtap="onType">{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="slot">
+        <view class="slot-label tiny">种类</view>
+        <view class="options">
+          <view wx:for="{{kindOptions}}" wx:key="id"
+                class="option {{item.active ? 'option-active' : ''}}"
+                data-id="{{item.id}}" bindtap="onKind">{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="field">
+        <text class="field-label">{{openingLabel}}</text>
+        <input class="field-input" type="digit" value="{{fOpening}}" bindinput="onOpening" placeholder="0.00" />
+      </view>
+
+      <!-- 期初日期**不再让用户填**：它由程序推算（导入时会自动挪到账单开始之前）。
+           用户不知道"三个月前那天有多少钱"，让他填只会得到编出来的数字。 -->
+      <view class="tiny mt">
+        期初日期不用填 —— 导入账单时会自动挪到账单开始之前，并保证"现在的余额"不变。
+      </view>
+
+      <view class="field">
+        <text class="field-label">备注</text>
+        <input class="field-input" value="{{fNote}}" bindinput="onNote" placeholder="可选" />
+      </view>
+
+      <view wx:if="{{isEdit}}" class="slot">
+        <view class="options">
+          <view class="option {{fArchived ? 'option-active' : ''}}" bindtap="onToggleArchived">
+            {{fArchived ? '已停用' : '停用这个账户'}}
+          </view>
+        </view>
+        <view class="tiny">停用后不出现在记账的选择器里，历史账目不受影响</view>
+      </view>
+
+      <view wx:if="{{hintText}}" class="form-hint">{{hintText}}</view>
+
+      <view class="sheet-actions">
+        <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onCloseForm">取消</view>
+        <view class="btn btn-primary" hover-class="btn-hover" bindtap="onSubmit">保存</view>
+      </view>
+    </view>
+  </view>
+
+</view>

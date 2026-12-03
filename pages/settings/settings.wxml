@@ -1,0 +1,190 @@
+<view class="page {{themeClass}}">
+
+  <!-- ========== 外观 ========== -->
+  <view class="card">
+    <view class="card-title">外观</view>
+    <view class="options">
+      <view wx:for="{{themeOptions}}" wx:key="value"
+            class="option {{item.active ? 'option-active' : ''}}"
+            data-value="{{item.value}}" bindtap="onTheme">{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- ========== 分类 ========== -->
+  <view class="card">
+    <view class="card-title">分类</view>
+
+    <view class="slot-label tiny">支出</view>
+    <view class="options">
+      <view wx:for="{{expenseCats}}" wx:key="id" class="tag tag-has-close">
+        <text>{{item.name}}</text>
+        <text class="cat-del" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onRemoveCat">✕</text>
+      </view>
+      <view wx:if="{{!expenseCats.length}}" class="tiny">还没有支出分类</view>
+    </view>
+
+    <view class="slot-label tiny mt">收入</view>
+    <view class="options">
+      <view wx:for="{{incomeCats}}" wx:key="id" class="tag tag-has-close">
+        <text>{{item.name}}</text>
+        <text class="cat-del" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onRemoveCat">✕</text>
+      </view>
+      <view wx:if="{{!incomeCats.length}}" class="tiny">还没有收入分类</view>
+    </view>
+
+    <view class="divider"></view>
+
+    <view class="add-cat">
+      <input class="field-input add-cat-input" value="{{newCatName}}" bindinput="onNewCatName"
+             placeholder="新分类名，最多 12 个字" />
+      <view class="options add-cat-kind">
+        <view class="option {{newCatKind === 'expense' ? 'option-active' : ''}}"
+              data-kind="expense" bindtap="onNewCatKind">支出</view>
+        <view class="option {{newCatKind === 'income' ? 'option-active' : ''}}"
+              data-kind="income" bindtap="onNewCatKind">收入</view>
+      </view>
+      <view class="btn btn-ghost btn-block add-cat-btn" hover-class="btn-hover" bindtap="onAddCat">加这个分类</view>
+    </view>
+  </view>
+
+  <!-- ========== 账本状态 ========== -->
+  <view class="card">
+    <view class="card-title">账本</view>
+    <view class="row"><text class="row-label">账户</text><text class="row-value">{{accountCount}} 个</text></view>
+    <view class="divider"></view>
+    <view class="row"><text class="row-label">交易</text><text class="row-value">{{txCount}} 笔</text></view>
+    <view class="divider"></view>
+    <view class="row"><text class="row-label">有记录的月份</text><text class="row-value">{{monthCount}} 个</text></view>
+    <view class="divider"></view>
+    <view class="row"><text class="row-label">版本号</text><text class="row-value">{{revision}}</text></view>
+    <view class="divider"></view>
+    <view class="row"><text class="row-label">最后改动</text><text class="row-value small">{{updatedAtText}}</text></view>
+    <view class="divider"></view>
+    <view class="row">
+      <text class="row-label">存储占用</text>
+      <text class="row-value small">{{storageText}}</text>
+    </view>
+    <view class="track"><view class="track-fill" style="width: {{storagePercent}}%"></view></view>
+  </view>
+
+  <!-- ========== 完整性 ========== -->
+  <view class="card">
+    <view class="card-title">账本自检</view>
+    <view wx:if="{{integrityOk}}" class="tiny">通过。月分片、账户引用、金额一致性都没发现问题。</view>
+    <block wx:else>
+      <view class="problem-title">发现 {{integrityProblems.length}} 个问题（最多显示前 10 条）：</view>
+      <view wx:for="{{integrityProblems}}" wx:key="message" class="problem-item tiny">{{item.message}}</view>
+    </block>
+    <view class="btn btn-ghost btn-block mt" hover-class="btn-hover" bindtap="onRecheck">重新检查</view>
+  </view>
+
+  <!-- ========== 撤销与清理 ========== -->
+  <view class="card">
+    <view class="card-title">操作</view>
+    <view class="row">
+      <text class="row-label">上一步</text>
+      <text class="row-value small">{{undoLabel || '没有可撤销的操作'}}</text>
+    </view>
+    <view class="btn btn-ghost btn-block mt" hover-class="btn-hover" bindtap="onUndo">撤销上一步</view>
+    <view class="btn btn-danger btn-block mt" hover-class="btn-hover" bindtap="onPurgeTombstones">
+      清理已删除的记录{{tombstoneCount ? '（' + tombstoneCount + ' 笔）' : ''}}
+    </view>
+    <view class="tiny mt">清理会把已删除的账彻底抹掉、腾出空间，这一步不可撤销。</view>
+  </view>
+
+  <!-- ========== 其他 ========== -->
+  <view class="card">
+    <view class="card-title">其他</view>
+    <view class="row tappable" hover-class="tappable-hover" bindtap="onGoAccounts">
+      <text class="row-label">账户管理</text>
+      <text class="row-value small">›</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row tappable" hover-class="tappable-hover" bindtap="onGoImport">
+      <text class="row-label">账单导入</text>
+      <text class="row-value small">›</text>
+    </view>
+  </view>
+
+  <!-- ========== 云同步 ========== -->
+  <view wx:if="{{davEnabled}}" class="card">
+    <view class="card-title">云同步</view>
+
+    <view class="row">
+      <text class="row-label">状态</text>
+      <text class="row-value {{syncState === 'dirty' ? 'amt-out' : (syncState === 'clean' ? 'amt-in' : '')}}">{{syncStateText}}</text>
+    </view>
+    <view class="tiny">{{syncDetail}}</view>
+    <view wx:if="{{syncError}}" class="sync-error">{{syncError}}</view>
+
+    <view class="sync-actions">
+      <view class="btn {{busy ? 'btn-disabled' : 'btn-ghost'}}" hover-class="btn-hover" bindtap="onPush">立即上传</view>
+      <view class="btn {{busy ? 'btn-disabled' : 'btn-ghost'}}" hover-class="btn-hover" bindtap="onPull">从云端恢复</view>
+    </view>
+    <view class="sync-actions">
+      <view class="btn {{busy ? 'btn-disabled' : 'btn-ghost'}}" hover-class="btn-hover" bindtap="onTestConn">测试连接</view>
+      <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onToggleDavEdit">{{editingDav ? '收起设置' : '网盘设置'}}</view>
+    </view>
+
+    <view class="row tappable" hover-class="tappable-hover" bindtap="onToggleAutoSync">
+      <text class="row-label">自动同步</text>
+      <text class="row-value small">{{autoSync ? '开（退到后台时传一次）' : '关'}}</text>
+    </view>
+
+    <!-- ---- 凭据编辑（默认折叠） ---- -->
+    <block wx:if="{{editingDav}}">
+      <view class="divider"></view>
+
+      <view class="field">
+        <text class="field-label">服务器</text>
+        <input class="field-input" value="{{davServer}}" data-field="davServer" bindinput="onDavField" />
+      </view>
+      <view class="field">
+        <text class="field-label">账号</text>
+        <input class="field-input" value="{{davUser}}" data-field="davUser" bindinput="onDavField" placeholder="坚果云登录邮箱" />
+      </view>
+      <view class="field">
+        <text class="field-label">应用密码</text>
+        <input class="field-input" value="{{davPassword}}" password="{{!showPassword}}"
+               data-field="davPassword" bindinput="onDavField" placeholder="留空 = 不修改" />
+      </view>
+      <view class="field">
+        <text class="field-label">文件位置</text>
+        <input class="field-input" value="{{davPath}}" data-field="davPath" bindinput="onDavField" placeholder="bookkeeping/ledger.json" />
+      </view>
+
+      <view class="tiny mt">
+        应用密码在坚果云「安全设置 → 第三方应用管理」里生成，不是登录密码。
+        文件位置里的那个文件夹要先在坚果云里建好 —— 小程序没有建文件夹的权限。
+      </view>
+
+      <view class="btn btn-primary btn-block mt" hover-class="btn-hover" bindtap="onSaveDav">保存</view>
+      <view class="sync-actions">
+        <view class="btn btn-plain" hover-class="btn-hover" bindtap="onShowCredentialRisk">密码安全说明</view>
+        <view class="btn btn-danger" hover-class="btn-hover" bindtap="onClearCredentials">清除凭证</view>
+      </view>
+    </block>
+  </view>
+
+  <!-- ========== 文件中转（不依赖网盘的那条路） ========== -->
+  <view class="card">
+    <view class="card-title">文件中转</view>
+    <view class="tiny">
+      不走网盘的一条路：把账本导成一个文件发进微信聊天里存着。网盘没配好、或者网盘临时挂了的时候，这条还能用。
+    </view>
+    <view class="btn btn-ghost btn-block mt" hover-class="btn-hover" bindtap="onExport">导出备份到微信</view>
+    <view class="btn btn-ghost btn-block mt" hover-class="btn-hover" bindtap="onImport">从备份文件恢复</view>
+    <view class="tiny mt">会存成：{{transferName}}</view>
+  </view>
+
+  <!-- ========== 说明与风险 ========== -->
+  <view class="card">
+    <view class="card-title">说明</view>
+    <view class="tiny about-item">· 账目首先存在这台手机上（微信小程序本地存储）。</view>
+    <view class="tiny about-item">· 只有在你填了网盘账号之后，账本才会传到你自己填的那个坚果云里 —— 不会经过任何第三方服务器。</view>
+    <view class="tiny about-item">· 网盘账号和应用密码以明文存在本机（小程序没有加密存储），详见「密码安全说明」。</view>
+    <view class="tiny about-item">· 金额一律按"分"的整数记账，不会出现 0.1 + 0.2 那种误差。</view>
+    <view class="tiny about-item">· 本应用不是财务软件，不构成任何税务或投资建议。</view>
+  </view>
+
+</view>

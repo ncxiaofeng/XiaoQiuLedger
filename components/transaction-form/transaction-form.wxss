@@ -1,0 +1,22 @@
+/* 只写这个表单独有的排版；按钮/输入框/选项/弹层底色全部走 app.wxss */
+
+.scene-bar {
+  display: flex;
+  white-space: nowrap;
+  margin-bottom: 8rpx;
+}
+
+.scene-chip {
+  flex-shrink: 0;
+  margin-right: 12rpx;
+  font-size: 28rpx;
+  border-radius: 999rpx;
+}
+
+.scene-hint {
+  margin: 2rpx 0 24rpx;
+  padding: 12rpx 16rpx;
+  border-radius: var(--radius-sm);
+  background: var(--c-fill);
+  line-height: 1.5;
+}

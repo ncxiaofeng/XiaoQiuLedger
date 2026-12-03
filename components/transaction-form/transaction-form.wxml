@@ -1,0 +1,74 @@
+<!-- 记账表单（底部弹层）。首页、明细页共用一个实例的写法。 -->
+<view wx:if="{{show}}" class="sheet-mask" catchtap="onClose" catchtouchmove="onNoop">
+  <view class="sheet" catchtap="onNoop">
+
+    <view class="sheet-title">{{isEdit ? '编辑这笔' : '记一笔'}}</view>
+
+    <!-- ========== 场景 ========== -->
+    <scroll-view class="scene-bar" scroll-x enable-flex>
+      <view wx:for="{{scenes}}" wx:key="id"
+            class="scene-chip option {{item.active ? 'option-active' : ''}}"
+            data-id="{{item.id}}" bindtap="onScene">{{item.label}}</view>
+    </scroll-view>
+    <view class="scene-hint tiny">{{sceneHint}}</view>
+
+    <!-- ========== 金额 / 实际余额 ========== -->
+    <block wx:if="{{isAdjust}}">
+      <view class="field">
+        <text class="field-label">实际余额</text>
+        <input class="field-input field-input-amount" type="digit" value="{{targetBalance}}"
+               bindinput="onTarget" placeholder="0.00" focus />
+      </view>
+      <view class="tiny">账面余额 {{currentBalanceText}}，差额会记成一次调整（不计收支）</view>
+    </block>
+    <view wx:else class="field">
+      <text class="field-label">金额</text>
+      <input class="field-input field-input-amount" type="digit" value="{{amount}}"
+             bindinput="onAmount" placeholder="0.00" focus />
+    </view>
+
+    <!-- ========== 账户槽位 ========== -->
+    <view wx:for="{{slots}}" wx:key="key" class="slot">
+      <view class="slot-label tiny">{{item.label}}</view>
+      <view class="options">
+        <view wx:for="{{item.options}}" wx:for-item="opt" wx:key="id"
+              class="option {{opt.active ? 'option-active' : ''}}"
+              data-key="{{item.key}}" data-id="{{opt.id}}" bindtap="onSlotPick">{{opt.name}}</view>
+      </view>
+      <view wx:if="{{item.empty}}" class="tiny">这个位置还没有可选的账户，先去「账户」页建一个</view>
+    </view>
+
+    <!-- ========== 分类 ========== -->
+    <view wx:if="{{categoryList.length}}" class="slot">
+      <view class="slot-label tiny">分类</view>
+      <view class="options">
+        <view wx:for="{{categoryList}}" wx:key="name"
+              class="option {{item.active ? 'option-active' : ''}}"
+              data-name="{{item.name}}" bindtap="onCategory">{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- ========== 日期 / 备注 ========== -->
+    <!-- 对账调整不给改日期：差额是按"今天"的账面余额算的，见 transaction-form.js 里的说明 -->
+    <picker wx:if="{{!isAdjust}}" mode="date" value="{{date}}" bindchange="onDate">
+      <view class="field">
+        <text class="field-label">日期</text>
+        <view class="field-value">{{date}}</view>
+      </view>
+    </picker>
+
+    <view class="field">
+      <text class="field-label">备注</text>
+      <input class="field-input" value="{{note}}" bindinput="onNote" placeholder="可选" />
+    </view>
+
+    <view wx:if="{{hintText}}" class="form-hint">{{hintText}}</view>
+
+    <view class="sheet-actions">
+      <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onClose">取消</view>
+      <view class="btn {{canSubmit ? 'btn-primary' : 'btn-disabled'}}"
+            hover-class="{{canSubmit ? 'btn-hover' : ''}}" bindtap="onSubmit">保存</view>
+    </view>
+
+  </view>
+</view>

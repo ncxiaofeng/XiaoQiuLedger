@@ -1,0 +1,709 @@
+/* ============================================================================
+ * src/styles/app.css —— 全局样式与主题（从 app.wxss 完整移植）
+ *
+ * 【铁律，与 app.wxss 完全相同】业务样式里**不允许出现硬编码色值**，
+ * 一律 var(--c-*)。主题是"整套变量换掉"实现的，任何一处写死的颜色都会在
+ * 另一套主题下变成事故（典型是深色底上的浅色字，直接看不见）。
+ *
+ * 【变量挂在哪两处】`:root` = 浅色（默认值），`.theme-dark` = 深色（覆盖同名变量）。
+ *
+ * ⚠️ app.wxss 里变量挂在 `page` 上，并特意强调"page 只放字体，不放 color/background"。
+ * 那条纪律在 Web 侧的等价物是：**变量挂在 :root 上，颜色与背景写在下游元素上**。
+ * 原因一样 —— CSS 变量继承的是**计算后的值**。若把 color 写在 :root 上，
+ * 深色主题下子节点会继承"浅色文字色"，而背景已经是深色，于是深字压深底。
+ * 所以这里 :root 只声明变量 + 字体，不给任何元素定色。
+ *
+ * 【rpx → px 的换算】小程序 750rpx = 屏宽，即 1px ≈ 2rpx（375pt 的设计稿）。
+ * 本文件统一按 **1px = 2rpx** 换算，再把字号/间距按移动优先微调。
+ * 不存在保留 rpx 的写法 —— 浏览器不认 rpx，写进去整条规则会被静默丢弃。
+ * ========================================================================== */
+
+/* ========== 字体（对应 app.wxss 的 page{}） ========== */
+:root {
+  font-size: 15px;                       /* 30rpx */
+  line-height: 1.55;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+/* ========== 浅色（默认） ========== */
+:root {
+  /* 底色 / 表面 三级层次 */
+  --c-bg: #F5F7FB;
+  --c-card: #FFFFFF;
+  --c-surface: #FFFFFF;
+  --c-fill: #F1F4F8;
+  --c-track: #E9EEF5;
+  --c-hover: #F6F8FC;
+
+  /* 线条 / 遮罩 */
+  --c-line: #E8EDF3;
+  --card-border: rgba(31, 45, 72, .045);
+  --c-mask: rgba(0, 0, 0, .45);
+
+  /* 文字三级 */
+  --c-text: #1F2329;
+  --c-text-2: #555F6D;
+  --c-text-3: #778190;
+
+  /* 语义色：每个色相三层 —— 实色 / -soft 浅底 / -deep（浅底上的文字、实底本身） */
+  --c-primary: #4A7CF7;
+  --c-primary-soft: #EAF0FE;
+  --c-primary-deep: #2A55C4;
+
+  --c-success: #2FB86B;
+  --c-success-soft: #E8F8EF;
+  --c-success-deep: #157A42;
+
+  --c-danger: #F0554B;
+  --c-danger-soft: #FDECEA;
+  --c-danger-deep: #C42A21;
+
+  --c-warn: #F0A020;
+  --c-warn-soft: #FEF3E2;
+  --c-warn-deep: #8A5600;
+
+  /* 禁用态：禁用文字单独给值，不要用 opacity 整体变淡 */
+  --c-disabled: #E4E8EF;
+  --c-on-disabled: #5F656E;
+
+  /* 压在实底上的文字。实底一律配 -deep，浅色下它就是白字 */
+  --c-on-accent: #FFFFFF;
+
+  /* Toast：它必须压在**任何**内容之上，所以不能用 --c-card 那一套。
+     两套主题各给一组，业务代码里就只剩 var(--c-toast-*)。
+     （这两条色值是**设计令牌**，写在这里是允许的；组件里不许再出现 #RRGGBB。） */
+  --c-toast-bg: rgba(0, 0, 0, .78);
+  --c-toast-fg: #FFFFFF;
+  --c-toast-bg-dark: rgba(40, 40, 46, .92);
+  --c-toast-fg-dark: #F2F2F6;
+
+  --shadow: 0 4px 14px rgba(31, 45, 72, .055);
+  --shadow-primary: 0 4px 9px rgba(74, 124, 247, .18);
+
+  /* 不随主题变 */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --gap: 12px;
+
+  /* 多平台新增：安全区（浏览器不支持 env() 时为 0） */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* ========== 深色（OLED，真黑底） ========== */
+.theme-dark {
+  --c-bg: #000000;
+  --c-card: #0E0E12;
+  --c-surface: #17171C;
+  --c-fill: #1C1C22;
+  --c-track: #1C1C22;
+  --c-hover: #1A1A20;
+
+  --c-line: #26262E;
+  /* 深色下阴影几乎看不见，改用描边分层 */
+  --card-border: rgba(255, 255, 255, .08);
+  --c-mask: rgba(0, 0, 0, .6);
+
+  --c-text: #ECECF0;
+  --c-text-2: #B0B0BA;
+  --c-text-3: #8A8A94;
+
+  /* 深色主题里 -deep 是**更亮**而不是更深：它同时承担"实底"和"浅底上的字" */
+  --c-primary: #7BA2FF;
+  --c-primary-soft: #16203A;
+  --c-primary-deep: #A8C2FF;
+
+  --c-success: #45D98A;
+  --c-success-soft: #10291C;
+  --c-success-deep: #7BEAAF;
+
+  --c-danger: #FF7166;
+  --c-danger-soft: #2E1614;
+  --c-danger-deep: #FF9E96;
+
+  --c-warn: #FFB84D;
+  --c-warn-soft: #2C2110;
+  --c-warn-deep: #FFD08C;
+
+  --c-disabled: #2A2A33;
+  --c-on-disabled: #9A9AA4;
+
+  --c-on-accent: #0A0A0C;
+
+  --shadow: none;
+  --shadow-primary: none;
+}
+
+/* ========== 基础重置 ========== */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--c-bg);
+  /* 主题切换时给一点过渡，但只过渡底色 —— 全属性过渡会让滚动卡顿 */
+  transition: background-color .18s ease;
+}
+
+body {
+  color: var(--c-text);
+  /* 防止 iOS 回弹时露出白边 */
+  overscroll-behavior-y: none;
+}
+
+#app { min-height: 100vh; }
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* ========== .page 包裹层：每个页面的根节点 ========== */
+/*
+ * 对应 app.wxss 的 .page。多平台新增的是顶部安全区：
+ * 用 @capacitor/status-bar 让状态栏不遮内容时，页面自己也要让出刘海的高度。
+ * 注意**底部**仍然用 env(safe-area-inset-bottom) 而不是 --safe-bottom 的
+ * calc 叠加：env() 在 Web/Safari 里已经包含 Home 指示条的 34pt。
+ */
+.page {
+  min-height: 100vh;
+  background: var(--c-bg);
+  color: var(--c-text);
+  padding: var(--gap);
+  padding-top: calc(var(--gap) + var(--safe-top));
+  /* 让正常流里最后一个元素不被 iPhone 底部横条盖住 */
+  padding-bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+  padding-left: calc(var(--gap) + var(--safe-left));
+  padding-right: calc(var(--gap) + var(--safe-right));
+  box-sizing: border-box;
+}
+
+/* 大屏收敛：先在手机上画好，再看大屏 —— 反过来做会在真机上出现"跳版"瞬间 */
+@media (min-width: 500px) {
+  .page { max-width: 680px; margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 900px) {
+  .page { max-width: 560px; }
+}
+/* 小屏（iPhone SE 之类）抬高最小的几档字号，别让 12pt 掉到 11pt */
+@media (max-width: 350px) {
+  :root { font-size: 14px; }
+  .tiny { font-size: 14px; }
+  .small { font-size: 15px; }
+}
+
+/* ========== 文字档位 ========== */
+.title { font-size: 20px; font-weight: 600; }        /* 40rpx */
+.subtitle { font-size: 17px; font-weight: 600; }     /* 34rpx */
+.body { font-size: 15px; }                           /* 30rpx */
+.small { font-size: 14px; color: var(--c-text-2); }  /* 28rpx */
+.tiny { font-size: 13px; color: var(--c-text-3); }   /* 26rpx */
+.strong { font-weight: 600; }
+
+/* 金额专用：等宽数字，竖排时小数点能对齐 —— 记账应用里这条不是装饰 */
+.amount {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+.amt-in { color: var(--c-success-deep); }
+.amt-out { color: var(--c-danger-deep); }
+.amt-none { color: var(--c-text-2); }
+
+/* ========== 卡片 ========== */
+.card {
+  background: var(--c-card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 15px;            /* 30rpx */
+  margin-bottom: var(--gap);
+}
+.card-title {
+  font-size: 17px;          /* 33rpx */
+  font-weight: 600;
+  margin-bottom: 10px;      /* 20rpx */
+}
+/* 标题放进 "左边标题 + 右边链接" 的一行里时，间距交给那一行管 */
+.no-margin { margin-bottom: 0; }
+/* 卡片内的分隔行：左侧标签、右侧值 */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;         /* 88rpx */
+}
+.row-label { color: var(--c-text-2); }
+.row-value { font-variant-numeric: tabular-nums; }
+
+.divider {
+  height: 1px;
+  background: var(--c-line);
+  margin: 8px 0;            /* 16rpx */
+}
+
+/* 可点行（列表项）—— 必须显式给按压反馈，view 的默认 hover-class 是 none */
+.tappable { transition: background-color .12s; }
+.tappable-hover { background: var(--c-hover); }
+/* Web 侧补一条真正的 hover（小程序没有指针概念，但浏览器有） */
+@media (hover: hover) {
+  .tappable:hover { background: var(--c-hover); }
+}
+
+/* ========== 按钮 ========== */
+/*
+ * 一律用 <button class="btn ...">（或 .btn 的 div）。
+ * app.wxss 里用 view 是因为原生 <button> 外观难统一；Web 侧用真正的
+ * <button> 更利于无障碍与键盘操作，所以下面先把浏览器默认外观清干净。
+ */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;         /* 88rpx */
+  padding: 0 16px;          /* 0 32rpx */
+  border-radius: 10px;      /* 20rpx */
+  font-size: 16px;          /* 32rpx */
+  font-weight: 500;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  /* 手指点按不要出现文本选择蓝框 */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.btn:disabled,
+.btn-disabled { cursor: default; }
+.btn-hover { opacity: .82; }
+.btn:active:not(:disabled) { opacity: .82; }
+.btn-block { width: 100%; }
+.btn-primary { background: var(--c-primary-deep); color: var(--c-on-accent); box-shadow: var(--shadow-primary); }
+.btn-ghost {
+  background: var(--c-fill);
+  color: var(--c-text);
+}
+.btn-plain { background: transparent; color: var(--c-primary-deep); }
+.btn-danger { background: var(--c-danger-soft); color: var(--c-danger-deep); }
+.btn-disabled { background: var(--c-disabled); color: var(--c-on-disabled); }
+
+/* 底部固定操作条：主操作离拇指最近，且必须避开 Home 指示条 */
+.actionbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px var(--gap) calc(8px + env(safe-area-inset-bottom));
+  background: var(--c-card);
+  border-top: 1px solid var(--c-line);
+  z-index: 20;
+}
+/*
+ * ⚠️ tabBar 页面上要用这个变体：**不要再加安全区**。
+ * 原生 tabBar 自己已经坐在 Home 指示条上方了，页面视口的下边界就是 tabBar 的上边界；
+ * 这时候再加一层 env(safe-area-inset-bottom)，按钮会凭空浮起一条缝。
+ * Web/App 侧的自绘 tabBar 同理 —— 它自己吃掉安全区。
+ */
+.actionbar-tab {
+  padding-bottom: 8px;
+}
+/* 给固定操作条让出空间，避免最后一行被盖住 */
+.has-actionbar { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+.has-actionbar-tab { padding-bottom: 90px; }
+
+/* ========== 标签 / 徽标 ========== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;         /* 4rpx 14rpx */
+  border-radius: 4px;       /* 8rpx */
+  font-size: 12px;          /* 24rpx */
+  background: var(--c-fill);
+  color: var(--c-text-2);
+}
+.tag-primary { background: var(--c-primary-soft); color: var(--c-primary-deep); }
+.tag-success { background: var(--c-success-soft); color: var(--c-success-deep); }
+.tag-danger { background: var(--c-danger-soft); color: var(--c-danger-deep); }
+.tag-warn { background: var(--c-warn-soft); color: var(--c-warn-deep); }
+
+/* ========== 空状态 ========== */
+.empty {
+  padding: 40px 16px;       /* 80rpx 32rpx */
+  text-align: center;
+  color: var(--c-text-3);
+  font-size: 14px;          /* 28rpx */
+}
+.empty-title { font-size: 16px; color: var(--c-text-2); margin-bottom: 6px; }
+
+/* ========== 底部弹层（记账表单 / 选择器都用它） ========== */
+.sheet-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  z-index: 100;
+  background: var(--c-mask);
+  display: flex;
+  align-items: flex-end;
+}
+.sheet {
+  width: 100%;
+  max-height: 86vh;
+  overflow-y: auto;
+  /* iOS 上的惯性滚动要显式打开 */
+  -webkit-overflow-scrolling: touch;
+  padding: 16px;                                   /* 32rpx */
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  background: var(--c-card);
+  border-radius: 16px 16px 0 0;                    /* 32rpx */
+  box-sizing: border-box;
+}
+.sheet-title {
+  font-size: 17px;          /* 34rpx */
+  font-weight: 600;
+  margin-bottom: 12px;      /* 24rpx */
+}
+.sheet-actions {
+  display: flex;
+  gap: 10px;                /* 20rpx */
+  margin-top: 16px;         /* 32rpx */
+}
+.sheet-actions .btn { flex: 1; }
+
+/* ========== 表单 ========== */
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 48px;         /* 96rpx */
+  border-bottom: 1px solid var(--c-line);
+}
+.field-label {
+  width: 80px;              /* 160rpx */
+  color: var(--c-text-2);
+  flex-shrink: 0;
+}
+.field-value {
+  flex: 1;
+  text-align: right;
+  color: var(--c-text);
+}
+.field-placeholder { color: var(--c-text-3); }
+.field-input {
+  flex: 1;
+  text-align: right;
+  color: var(--c-text);
+  font-size: 15px;          /* 30rpx */
+  border: none;
+  background: transparent;
+  outline: none;
+  /* 输入框不要被 iOS 的自动缩放搞成 16px 以下 */
+  min-height: 32px;
+}
+.field-input-amount {
+  font-size: 22px;          /* 44rpx */
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表单里的"一组字段"：标题 + 内容。记账表单、账户表单、设置页都在用 */
+.slot { margin-top: 12px; }        /* 24rpx */
+.slot-label { margin-bottom: 6px; display: block; }
+/* 提交被拦下时的原因条 */
+.form-hint {
+  margin-top: 10px;         /* 20rpx */
+  padding: 8px 10px;        /* 16rpx 20rpx */
+  border-radius: var(--radius-sm);
+  background: var(--c-danger-soft);
+  color: var(--c-danger-deep);
+  font-size: 13px;          /* 26rpx */
+}
+.mt { margin-top: 10px; }
+
+/* 选项网格：分类、账户、场景选择都用它 */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;                 /* 16rpx */
+}
+.option {
+  padding: 8px 12px;        /* 16rpx 24rpx */
+  border-radius: var(--radius-sm);
+  background: var(--c-fill);
+  color: var(--c-text);
+  font-size: 14px;          /* 28rpx */
+  min-height: 36px;         /* 72rpx */
+  display: flex;
+  align-items: center;
+  border: none;
+  cursor: pointer;
+}
+.option-active {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-deep);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--c-primary);
+}
+
+/* ========== 原生控件兜底（app.wxss 的那几条） ========== */
+button {
+  padding: 0;
+  margin: 0;
+  line-height: inherit;
+  font-size: inherit;
+  background: transparent;
+  border-radius: 0;
+}
+button::after { border: none; }
+input, textarea { font-size: 15px; }   /* 30rpx */
+
+/* ========================================================================== */
+/* ========== 多平台新增：桥接层的默认 UI（wx-bridge.js 用） ========== */
+/*
+ * 这些类只在**没有注册 UI delegate** 时才会被创建（见 wx-bridge.js 的
+ * defaultToast / defaultModal / defaultActionSheet）。它们刻意做得很朴素 ——
+ * 真正的页面 UI 由下一阶段的 Vue 组件接管，这里的默认实现只是"别让
+ * wx.showModal 无声无息地消失"。
+ */
+#xq-ui-layer { position: relative; z-index: 999; }
+
+.xq-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24% + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: 76vw;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--c-toast-bg);
+  color: var(--c-toast-fg);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  z-index: 1000;
+  animation: xq-toast-in .16s ease;
+  pointer-events: none;
+}
+.theme-dark .xq-toast { background: var(--c-toast-bg-dark); color: var(--c-toast-fg-dark); }
+
+@keyframes xq-toast-in {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.xq-modal-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  z-index: 1000;
+  background: var(--c-mask);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gap);
+  animation: xq-fade-in .14s ease;
+}
+
+@keyframes xq-fade-in { from { opacity: 0 } to { opacity: 1 } }
+
+.xq-modal {
+  width: 100%;
+  max-width: 320px;
+  background: var(--c-card);
+  border-radius: 14px;
+  padding: 20px 18px 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
+  animation: xq-modal-in .18s ease;
+}
+@keyframes xq-modal-in {
+  from { opacity: 0; transform: scale(.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.xq-modal-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-text);
+  text-align: center;
+  margin-bottom: 8px;
+}
+.xq-modal-body {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--c-text-2);
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.xq-modal-actions {
+  display: flex;
+  margin-top: 16px;
+  border-top: 1px solid var(--c-line);
+}
+.xq-modal-btn {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  color: var(--c-text-2);
+  cursor: pointer;
+}
+.xq-modal-btn + .xq-modal-btn { border-left: 1px solid var(--c-line); }
+.xq-modal-primary { color: var(--c-primary-deep); font-weight: 600; }
+
+.xq-sheet-mask { align-items: flex-end; }
+.xq-action-sheet {
+  width: 100%;
+  background: var(--c-card);
+  border-radius: 14px 14px 0 0;
+  padding-bottom: calc(4px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  animation: xq-sheet-in .2s ease;
+}
+@keyframes xq-sheet-in {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.xq-action-item {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border: none;
+  border-bottom: 1px solid var(--c-line);
+  background: transparent;
+  color: var(--c-text);
+  font-size: 16px;
+  cursor: pointer;
+}
+.xq-action-item:last-child { border-bottom: none; }
+.xq-action-cancel { color: var(--c-text-2); font-size: 15px; }
+
+/* ========================================================================== */
+/* ========== 多平台新增：应用壳子（src/App.vue 的占位界面） ========== */
+/*
+ * 这一屏的唯一职责是**证明引擎在真实打包产物里跑得起来**：
+ * 账本 ID、账户数、交易数、完整性体检结果都是从 utils/store.js 真读出来的。
+ * 下一阶段的六个页面会替换掉它。
+ */
+.boot-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  /* .page 已经给了 padding-top，这里只在它基础上多留一点呼吸空间 */
+  padding-top: calc(var(--gap) * 2 + var(--safe-top));
+}
+
+.boot-hero {
+  text-align: center;
+  padding: 18px 0 10px;
+}
+
+.boot-hero h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: .5px;
+}
+
+.boot-hero p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--c-text-3);
+}
+
+/* 体检结论条：一条就够，不堆徽标 */
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--c-text-3);
+}
+.status-dot.is-ok { background: var(--c-success); }
+.status-dot.is-bad { background: var(--c-danger); }
+.status-dot.is-warn { background: var(--c-warn); }
+
+/* 数字块：净资产 / 账户数 / 交易数 */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-cell {
+  text-align: center;
+  padding: 10px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--c-fill);
+}
+
+.stat-cell .stat-value {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: block;
+  line-height: 1.3;
+}
+
+.stat-cell .stat-label {
+  font-size: 12px;
+  color: var(--c-text-3);
+}
+
+/* 问题清单：启动阶段没做成的事 */
+.problem-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--c-danger-deep);
+  line-height: 1.6;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--c-line);
+}
+.kv:last-child { border-bottom: none; }
+.kv-key { color: var(--c-text-3); flex-shrink: 0; }
+.kv-val {
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  word-break: break-all;
+}
+
+/* 无障碍：尊重系统"减少动态效果" */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

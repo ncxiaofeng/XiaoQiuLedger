@@ -1,0 +1,281 @@
+# =============================================================================
+# build-ios-ipa.yml —— 无签名 .ipa 自动构建
+# =============================================================================
+# 产物是 **无签名（unsigned）** 的 .ipa：CI 上没有开发者证书，也不需要。
+# iPhone 上要用 AltStore / SideStore / Sideloadly / 爱思助手 这类工具
+# **在本地用用户自己的 Apple ID 重签**之后才能装 —— 步骤见 README.md。
+#
+# 【为什么能不带证书编过】
+# xcodebuild 传 CODE_SIGNING_ALLOWED=NO 等一组开关，跳过整条签名链路：
+# 不查证书、不查描述文件、不查 Team。编出来的是**已编译但未签名**的 .app，
+# 直接压进 Payload/ 就是标准 .ipa 结构，重签工具认这个格式。
+#
+# 【CocoaPods vs SPM】
+# Capacitor 7 的 iOS 侧有两种依赖模式：
+#   · CocoaPods（默认，macos-latest 上 `npx cap sync ios` 会跑 pod install）
+#     → 存在 ios/App/App.xcworkspace，必须用 -workspace 编译
+#   · SPM（capacitor.config.json 里 ios.preferredContentMode / SPM 工程）
+#     → 没有 .xcworkspace，只有 App.xcodeproj，用 -project 编译
+# 写死其中任何一种，换模式的那天就会在 "cannot find scheme App" 上卡住，
+# 所以下面用一段 shell 现场探测。这是本流水线最容易被改坏的一处，别动它。
+# =============================================================================
+
+name: Build iOS unsigned IPA
+
+on:
+  # 手动触发：可以指定版本号（写进 Info.plist 的 CFBundleShortVersionString，
+  # 也用作 Release 的 tag 名参考）。留空则用 package.json 里的 version。
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（例如 2.0.1）。留空则取自 package.json'
+        required: false
+        default: ''
+        type: string
+  # 主干每次合并都出一个可自签的包，方便随时在手机上试
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+# tags 触发时要建 Release，需要写权限。
+# ⚠️ 这个权限块是 action-gh-release 能不能建 Release 的前提，
+# 缺了它会报 "Resource not accessible by integration"，而日志里看不出是权限问题。
+permissions:
+  contents: write
+
+# 同一分支/标签上，新的运行取消旧的运行 —— macOS runner 计费贵，别排队烧。
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios-ipa:
+    name: Build unsigned IPA (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # npm ci 严格按 package-lock.json 装，保证 CI 与本地依赖树一致。
+      # 如果这里报 "lock file does not satisfy"，说明改了 package.json 却没提交
+      # 新的 package-lock.json —— 本地跑一次 `npm install` 再提交即可。
+      - name: Install dependencies
+        run: npm ci
+
+      # -----------------------------------------------------------------------
+      # ⚠️ 步骤顺序：build 必须在 test:app:all **之前**
+      # -----------------------------------------------------------------------
+      # 直觉上"先测后构建"更顺，但这里反过来是硬需求：
+      # tests-app/run-all.mjs 里的 dist.test.js 是对**真实打包产物**
+      # （dist/assets/app.js）的冒烟测试，仓库里没有提交 dist/（.gitignore 里
+      # 明确忽略）。干净检出上先跑 test:app:all 的话，那一项会被记为
+      # "未执行：缺构建产物"，而 run-all.mjs **把未执行当失败**（见它第 58-63 行
+      # 的注释：不能因为忘了 build 就变成"测试全过"的假象），于是退出码非 0，
+      # 流水线在第一步就红。这不是隐患，是必然复现的：
+      #   本地验过 —— 无 dist 时 `node tests-app/run-all.mjs` → `1 / 5 项没通过`、EXIT=1；
+      #   先 build 再跑 → `全部 5 项通过`、EXIT=0。
+      # 所以顺序定为：npm test → npm run build → npm run test:app:all。
+      - name: Test core (miniprogram)
+        run: npm test
+
+      - name: Build web bundle
+        run: npm run build
+
+      # 三道自检都必须绿。任何一道挂了都不该继续出包 ——
+      # 一个逻辑错的包发到手机上，排查成本远高于在这里失败。
+      - name: Test multiplatform (bridge / ui / dist)
+        run: npm run test:app:all
+
+      # 把 dist/ 拷进 ios/App/App/public，并同步原生插件。
+      # 在 macOS 上这一步会顺带跑 pod install（CocoaPods 模式）或同步 SPM 包。
+      - name: Sync Capacitor iOS project
+        run: npx cap sync ios
+
+      # 版本号：workflow_dispatch 的 version 输入优先，否则取 package.json。
+      # 用 node 写进 project.pbxproj 的 MARKETING_VERSION（xcodebuild 的
+      # MARKETING_VERSION 覆盖只在命令行生效，写进工程才能被 Info.plist 继承到）。
+      - name: Apply version
+        id: version
+        run: |
+          set -euo pipefail
+          INPUT_VERSION="${{ inputs.version }}"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building 小秋记账 v${VERSION}"
+          /usr/bin/sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = ${VERSION};/g" ios/App/App.xcodeproj/project.pbxproj
+
+      # -----------------------------------------------------------------------
+      # 关键防坑：工作区探测
+      # -----------------------------------------------------------------------
+      # CocoaPods 模式下 pod install 会生成 App.xcworkspace；SPM 模式没有。
+      # 用错 -workspace/-project 的典型报错是 "xcodebuild: error: The workspace
+      # does not contain a scheme named App" —— 看起来像 scheme 丢了，其实是入口选错。
+      - name: Detect Xcode build container
+        id: container
+        run: |
+          set -euo pipefail
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            echo "Using workspace (CocoaPods mode)"
+            echo "flag=-workspace ios/App/App.xcworkspace" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::App.xcworkspace not found, falling back to -project (SPM mode)"
+            echo "flag=-project ios/App/App.xcodeproj" >> "$GITHUB_OUTPUT"
+          fi
+          echo "--- schemes in container ---"
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            xcodebuild -workspace ios/App/App.xcworkspace -list || true
+          else
+            xcodebuild -project ios/App/App.xcodeproj -list || true
+          fi
+
+      # -----------------------------------------------------------------------
+      # 无签名 Release 真机包
+      # -----------------------------------------------------------------------
+      # · -sdk iphoneos        编真机架构（arm64），不是模拟器
+      # · -configuration Release
+      # · -scheme App          Capacitor 生成的 scheme 固定叫 App
+      # · -derivedDataPath     固定产物路径，下面打包时可直接引用
+      # · clean build          避免 runner 上残留的中间产物混进来
+      # 四个签名开关缺一不可：
+      #   CODE_SIGNING_ALLOWED=NO   —— 整个签名步骤不执行
+      #   CODE_SIGNING_REQUIRED=NO  —— 明确声明"不需要签名"
+      #   CODE_SIGNING_IDENTITY=""  —— 清空 identity（空串，不是 "iPhone Developer"）
+      #   DEVELOPMENT_TEAM=""       —— 清空 Team，否则 Xcode 会去找匹配的 profile
+      - name: Build unsigned .app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            ${{ steps.container.outputs.flag }} \
+            -sdk iphoneos \
+            -configuration Release \
+            -scheme App \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      # -----------------------------------------------------------------------
+      # 打包成标准 .ipa
+      # -----------------------------------------------------------------------
+      # .ipa 的本质就是一个 zip，内部结构必须是：
+      #   Payload/App.app/...
+      # 用 `zip -qry` 而不是 tar：iOS 的安装工具都认 zip；
+      # `-y` 保留符号链接（.app 里可能有），少了它重签会报 code signature 无效。
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios/Build/Products/Release-iphoneos/App.app"
+
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::构建产物缺失：$APP_PATH 不存在"
+            echo "--- 实际产物目录 ---"
+            find build/ios/Build/Products -maxdepth 2 -type d || true
+            exit 1
+          fi
+
+          echo "产物大小：$(du -sh "$APP_PATH" | cut -f1)"
+          # 无签名的 .app 里不应该有 CodeResources；有的话说明签名步骤没被跳过。
+          if [ -f "$APP_PATH/_CodeSignature/CodeResources" ]; then
+            echo "::warning::检测到 _CodeSignature/CodeResources，签名可能没被完全跳过"
+          fi
+
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/App.app
+          # -y 保留符号链接，-r 递归，-q 安静
+          zip -qry XiaoQiuLedger-unsigned.ipa Payload
+          rm -rf Payload
+
+          ls -lh XiaoQiuLedger-unsigned.ipa
+          # 校验和：手机上装之前可以先核对一下文件没被篡改/截断
+          shasum -a 256 XiaoQiuLedger-unsigned.ipa > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # -----------------------------------------------------------------------
+      # 把体积与校验和写进运行摘要（不点进日志也能看到）
+      # -----------------------------------------------------------------------
+      - name: Write job summary
+        run: |
+          set -euo pipefail
+          SIZE_BYTES="$(stat -f%z XiaoQiuLedger-unsigned.ipa)"
+          # 用 awk 算 MB：bc 在部分 runner 镜像上缺失，多一个依赖就多一处失败点
+          SIZE_MB="$(awk -v b="$SIZE_BYTES" 'BEGIN { printf "%.2f", b / 1048576 }')"
+          SHA="$(awk '{print $1}' SHA256SUMS.txt)"
+          {
+            echo "## 小秋记账 · iOS 无签名包"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| 版本 | \`${{ steps.version.outputs.version }}\` |"
+            echo "| 提交 | \`${GITHUB_SHA}\` |"
+            echo "| 文件 | \`XiaoQiuLedger-unsigned.ipa\` |"
+            echo "| 体积 | ${SIZE_MB} MB（${SIZE_BYTES} 字节） |"
+            echo "| SHA256 | \`${SHA}\` |"
+            echo ""
+            echo "> 这是**未签名**的包，iPhone 上必须用 AltStore / SideStore /"
+            echo "> Sideloadly / 爱思助手 / TrollStore 用你自己的 Apple ID 重签后才能安装。"
+            echo "> 详细步骤见仓库 README.md 的「iOS 自签安装」一节。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # -----------------------------------------------------------------------
+      # 上传产物
+      # -----------------------------------------------------------------------
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XiaoQiuLedger-unsigned-ipa
+          path: |
+            XiaoQiuLedger-unsigned.ipa
+            SHA256SUMS.txt
+          retention-days: 30
+          if-no-files-found: error
+
+      # -----------------------------------------------------------------------
+      # 打 tag 时自动发 Release
+      # -----------------------------------------------------------------------
+      # 只在 refs/tags/v* 上跑；分支构建只上传 artifact，不发 Release。
+      # 需要上面的 permissions: contents: write。
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 小秋记账 ${{ steps.version.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          files: |
+            XiaoQiuLedger-unsigned.ipa
+            SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          body: |
+            ## 小秋记账 ${{ steps.version.outputs.version }}
+
+            本次附件是 **iOS 无签名 `.ipa`**，需要在 iPhone 上自行重签安装：
+
+            1. 下载 `XiaoQiuLedger-unsigned.ipa` 与 `SHA256SUMS.txt`
+            2. 核对校验和（macOS/Linux：`shasum -a 256 -c SHA256SUMS.txt`；
+               Windows：`certutil -hashfile XiaoQiuLedger-unsigned.ipa SHA256`）
+            3. 用 AltStore / SideStore / Sideloadly / 爱思助手 之一，以你自己的
+               Apple ID 重签并安装；有 TrollStore 的设备可直接装
+
+            详细图文步骤与常见报错见仓库 README.md 的「iOS 自签安装」一节。
+
+            > 未签名包无法直接双击安装，也无法上架 App Store。
+            > 免费 Apple ID 的签名有效期是 7 天，过期后需要重新签一次。
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

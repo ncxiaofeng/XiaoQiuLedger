@@ -1,0 +1,11 @@
+<!-- 账户卡：左边名字+种类，右边余额（负债权显示"待还/溢缴"语义） -->
+<view class="acc-row tappable" hover-class="tappable-hover" bindtap="onTap" bindlongpress="onLongPress">
+  <view class="acc-left">
+    <view class="acc-name-line">
+      <text class="acc-name">{{view.name}}</text>
+      <text wx:if="{{view.statusText}}" class="tag {{view.statusCls}}">{{view.statusText}}</text>
+    </view>
+    <text class="tiny">{{view.kindLabel}}</text>
+  </view>
+  <view class="acc-amount amount {{view.balanceCls}}">{{view.balanceText}}</view>
+</view>

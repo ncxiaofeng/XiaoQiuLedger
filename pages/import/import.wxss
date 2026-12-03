@@ -1,0 +1,193 @@
+/* 只写导入页独有的排版 */
+
+.alert {
+  border-left: 6rpx solid var(--c-danger);
+}
+
+/* 一排按钮平分宽度 */
+.btn-row {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.btn-row .btn {
+  flex: 1;
+  min-height: 76rpx;
+  font-size: 28rpx;
+}
+
+/* 说明性的卡片：不是警告，用中性色，别让人以为出错了 */
+.note-card {
+  border-left: 6rpx solid var(--c-primary);
+}
+
+.note-item {
+  margin-top: 6rpx;
+  padding-left: 8rpx;
+}
+
+/* ---- 账户对应 ---- */
+.hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 96rpx;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+.hint-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.hint-right {
+  flex-shrink: 0;
+  margin-left: 20rpx;
+  font-size: 28rpx;
+  color: var(--c-text-2);
+}
+
+/* 没匹配上的要用醒目色 —— 它是"点不动就导不进去"的那一项 */
+.need-pick {
+  color: var(--c-primary-deep);
+  font-weight: 600;
+}
+
+/* ---- 逐行确认 ---- */
+.prow {
+  display: flex;
+  align-items: flex-start;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+/* 没勾上的整行压暗：300 行里一眼能看出哪些会被写进去 */
+.prow-off {
+  opacity: .6;
+}
+
+.prow-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  margin: 2rpx 12rpx 0 0;
+  border-radius: 12rpx;
+  background: var(--c-fill);
+  flex-shrink: 0;
+  font-size: 32rpx;
+  color: var(--c-on-accent);
+  line-height: 1;
+}
+
+.prow-on .prow-check {
+  background: var(--c-primary);
+}
+
+.prow-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.prow-line1 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.prow-summary {
+  font-size: 28rpx;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.prow-amount {
+  font-size: 28rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.prow-line2 {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 6rpx;
+}
+
+/* 分类：可点，所以要有"可以点"的样子 */
+.pcate {
+  font-size: 24rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  background: var(--c-fill);
+  color: var(--c-primary-deep);
+}
+
+.cat-source {
+  font-size: 20rpx;
+  color: var(--c-text-3);
+}
+
+.ptag {
+  font-size: 24rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  background: var(--c-fill);
+  color: var(--c-text-3);
+}
+
+.ppath {
+  color: var(--c-text-2);
+}
+
+/* 账户：可点（改这一笔记到哪个账户）—— 做成和分类一样"可以点"的样子 */
+.pacc {
+  font-size: 24rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  background: var(--c-fill);
+  color: var(--c-text-2);
+}
+
+/* 单独指定过账户的行标记一下 —— 用户得能看出来"这一笔和上面那一档不一样"，
+   否则他会以为整档都改了 */
+.pacc-set {
+  color: var(--c-primary-deep);
+}
+
+.ptag-warn {
+  background: var(--c-warn-soft);
+  color: var(--c-warn-deep);
+}
+
+/* ---- 批次 ---- */
+.batch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+.batch-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-btn {
+  flex-shrink: 0;
+  min-height: 64rpx;
+  font-size: 28rpx;
+  padding: 0 24rpx;
+}

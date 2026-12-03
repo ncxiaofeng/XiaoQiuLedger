@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "transaction-item": "/components/transaction-item/transaction-item",
+    "transaction-form": "/components/transaction-form/transaction-form"
+  },
+  "navigationBarTitleText": "明细"
+}

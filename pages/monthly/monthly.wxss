@@ -1,0 +1,107 @@
+/* 只写统计页独有的排版 */
+
+/* 粒度切换：三段等宽的胶囊，选中的那段反白 */
+.gran-bar {
+  display: flex;
+  padding: 8rpx;
+  margin-bottom: var(--gap);
+  border-radius: 18rpx;
+  background: var(--c-fill);
+}
+
+.gran-item {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  color: var(--c-text-2);
+}
+
+.gran-on {
+  background: var(--c-card);
+  color: var(--c-primary-deep);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.months-text {
+  text-align: center;
+  margin: -12rpx 0 var(--gap);
+}
+
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gap);
+}
+
+.month-btn {
+  padding: 16rpx 20rpx;
+  border-radius: var(--radius-sm);
+  background: var(--c-fill);
+  color: var(--c-text-2);
+  font-size: 28rpx;
+}
+
+/* 已经是当月了，"下月"就没有意义 —— 视觉上要看得出来，否则用户会一直点 */
+.month-btn-off {
+  opacity: .4;
+}
+
+.month-label {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.gap-note {
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  border-radius: var(--radius-sm);
+  background: var(--c-warn-soft);
+  color: var(--c-warn-deep);
+  line-height: 1.5;
+}
+
+.cat-row {
+  margin-bottom: 28rpx;
+}
+
+.cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10rpx;
+}
+
+.cat-bar {
+  height: 14rpx;
+  border-radius: 999rpx;
+  background: var(--c-track);
+  overflow: hidden;
+  margin-bottom: 8rpx;
+}
+
+.cat-bar-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: var(--c-primary);
+}
+
+.go-list {
+  margin-top: 20rpx;
+}
+
+.balance-row {
+  min-height: 76rpx;
+  margin-top: 4rpx;
+  padding: 12rpx 18rpx;
+  border-radius: var(--radius-sm);
+  background: var(--c-primary-soft);
+}
+
+.balance-row .row-label {
+  color: var(--c-primary-deep);
+}

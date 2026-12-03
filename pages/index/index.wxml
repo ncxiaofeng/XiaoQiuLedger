@@ -1,0 +1,85 @@
+<view class="page {{themeClass}} has-actionbar has-actionbar-tab">
+
+  <!-- ========== 同步状态条：只在**有事要说**的时候出现 ==========
+       配了网盘、但本地有改动没传上去，或者上次同步出了错 —— 这时才显示。
+       没配网盘的用户不该天天看见一句"还没配网盘"（那是噪音，不是提醒）。 -->
+  <view wx:if="{{syncBarText}}" class="sync-bar" bindtap="onGoSettings">
+    <text class="small">{{syncBarText}}</text>
+    <text class="sync-bar-go">去设置 ›</text>
+  </view>
+
+  <!-- ========== 启动时的问题：如实显示，不吞 ========== -->
+  <view wx:if="{{bootProblems.length}}" class="card alert">
+    <view class="card-title">启动时出了点问题</view>
+    <view wx:for="{{bootProblems}}" wx:key="*this" class="small">{{item}}</view>
+  </view>
+
+  <!-- ========== 上次导入没走完 ========== -->
+  <view wx:if="{{pendingImport}}" class="card alert">
+    <view class="card-title">上次导入没做完</view>
+    <view class="small">有一批账导到一半就中断了。回滚会把那一批整批删掉，你自己的账不受影响。</view>
+    <view class="btn btn-danger btn-block alert-btn" hover-class="btn-hover" bindtap="onRollbackImport">回滚那一批</view>
+  </view>
+
+  <!-- ========== 本月（首页**只显示收支，不显示资产** ——
+       记账经常是在别人面前做的，净资产不该随手一划就被看见；
+       资产在统计页，那里是专门来看数字的地方） ========== -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title no-margin">{{monthLabel}}</text>
+      <text class="tiny head-link" bindtap="onGoAccounts">账户 ›</text>
+    </view>
+    <view class="row">
+      <text class="row-label">收入</text>
+      <text class="row-value amount amt-in">{{monthIncomeText}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row">
+      <text class="row-label">支出</text>
+      <text class="row-value amount amt-out">{{monthExpenseText}}</text>
+    </view>
+    <view wx:if="{{monthRefundText}}" class="row">
+      <text class="row-label tiny">其中退款冲减</text>
+      <text class="row-value tiny amount amt-in">-{{monthRefundText}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row balance-row">
+      <text class="row-label">收支结余</text>
+      <text class="row-value amount {{monthBalanceCls}}">{{monthBalanceText}}</text>
+    </view>
+    <!-- 支出显示退款前总额，退款另列为减项；结余是流水，不是账户余额。 -->
+    <view class="tiny mt">收支结余 = 收入 − 支出 + 退款冲减，是流水，不是账户余额。</view>
+  </view>
+
+  <!-- ========== 最近 ========== -->
+  <view class="card">
+    <view class="card-title">最近</view>
+
+    <block wx:if="{{recent.length}}">
+      <transaction-item wx:for="{{recent}}" wx:key="id" view="{{item}}" show-date="{{true}}"
+                        bind:rowtap="onRecentTap"></transaction-item>
+      <view class="more tiny" bindtap="onGoList">看全部明细 ›</view>
+    </block>
+
+    <view wx:elif="{{!hasAccounts}}" class="empty">
+      <view class="empty-title">还没有账户</view>
+      <view>先建一个钱包或银行卡，就能开始记账了</view>
+      <view class="btn btn-primary empty-btn" hover-class="btn-hover" bindtap="onGoAccounts">去建账户</view>
+    </view>
+
+    <view wx:else class="empty">
+      <view class="empty-title">这个月还没有账</view>
+      <view>点下面的「记一笔」开始</view>
+    </view>
+  </view>
+
+  <!-- ========== 记一笔（固定在底部，拇指够得到） ========== -->
+  <view class="actionbar actionbar-tab">
+    <view class="btn btn-primary btn-block" hover-class="btn-hover" bindtap="onAdd">记一笔</view>
+  </view>
+
+  <transaction-form show="{{formShow}}" accounts="{{accounts}}" balances="{{balances}}"
+                    categories="{{categories}}" settings="{{settings}}" today="{{today}}"
+                    edit-tx="{{editTx}}" edit-id="{{editId}}" bind:submit="onFormSubmit" bind:close="onFormClose"></transaction-form>
+
+</view>

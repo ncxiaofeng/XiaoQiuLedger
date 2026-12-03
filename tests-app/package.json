@@ -1,0 +1,6 @@
+{
+  "name": "@xiaoqiu/tests-app",
+  "private": true,
+  "type": "module",
+  "description": "多平台（Vite/Vue/Capacitor）侧的测试。与小程序侧的 tests/ 完全隔离：tests/run-all.js 有防漏登记扫描，不能往里塞新文件。这里用 ESM，才能直接 import src/ 下的源码。"
+}

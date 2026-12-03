@@ -1,0 +1,108 @@
+<view class="page {{themeClass}}">
+
+  <!-- ========== 粒度：月 / 季 / 年 ========== -->
+  <view class="gran-bar">
+    <view wx:for="{{granOptions}}" wx:key="id"
+          class="gran-item {{item.active ? 'gran-on' : ''}}"
+          data-id="{{item.id}}" bindtap="onGranularity">{{item.label}}</view>
+  </view>
+
+  <!-- ========== 期间切换 ========== -->
+  <view class="month-bar">
+    <view class="month-btn" hover-class="btn-hover" bindtap="onPrev">‹ 上一{{granularity === 'year' ? '年' : (granularity === 'quarter' ? '季' : '月')}}</view>
+    <view class="month-label" bindtap="onBackToCurrent">{{periodLabel}}</view>
+    <view class="month-btn {{isCurrentPeriod ? 'month-btn-off' : ''}}" hover-class="btn-hover" bindtap="onNext">下一{{granularity === 'year' ? '年' : (granularity === 'quarter' ? '季' : '月')}}</view>
+  </view>
+  <view wx:if="{{monthsText}}" class="months-text tiny">含 {{monthsText}}</view>
+
+  <!-- ========== 收支结余 ========== -->
+  <view class="card">
+    <view class="row">
+      <text class="row-label">收入</text>
+      <text class="row-value amount amt-in">{{incomeText}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row">
+      <text class="row-label">支出</text>
+      <text class="row-value amount amt-out">{{expenseText}}</text>
+    </view>
+    <view wx:if="{{refundText}}" class="row">
+      <text class="row-label tiny">其中退款冲减</text>
+      <text class="row-value tiny amount amt-in">-{{refundText}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row balance-row">
+      <text class="row-label strong">收支结余</text>
+      <text class="row-value amount {{balanceCls}} strong">{{balanceText}}</text>
+    </view>
+    <!-- ⚠️ 「结余」这个词在中文里太容易被读成"我剩下的钱"了（= 余额）。
+         它其实是**这一期的收支流水**：收入 − 支出总额 + 退款冲减。
+         用户拿它跟自己填的账户余额之和去比，必然对不上，然后以为是程序算错了。
+         所以这里把"它不是余额"直接写出来，并把余额该去哪儿看指出来。 -->
+    <view class="tiny mt">
+      收支结余 = 收入 − 支出总额 + 退款冲减，是**流水**不是余额。
+      账户余额（你填的那个"现在有多少钱"）在账户页。
+    </view>
+  </view>
+
+  <!-- ========== 资产（从首页挪过来的：记账时不该被别人看见） ========== -->
+  <view class="card">
+    <view class="card-title">资产</view>
+    <view class="row">
+      <text class="row-label">总资产</text>
+      <text class="row-value amount">{{assetsText}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row">
+      <text class="row-label">总负债</text>
+      <text class="row-value amount">{{liabilitiesText}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row">
+      <!-- 「净资产」这几个字配上翻页箭头，很容易被读成"现在"。
+           它其实是**所选期间最后一天**的净资产（翻到 8 月就是 8/31 那天）。
+           标签写清是哪一天，用户才不会拿它跟今天账户页的数去对。 -->
+      <text class="row-label strong">{{netWorthEndLabel}}</text>
+      <text class="row-value amount strong">{{netWorthEndText}}</text>
+    </view>
+    <view class="divider"></view>
+    <view class="row">
+      <text class="row-label">这{{granularity === 'year' ? '一年' : (granularity === 'quarter' ? '一季' : '个月')}}的变化</text>
+      <text class="row-value amount {{changeCls}}">{{netWorthChangeText}}</text>
+    </view>
+    <view wx:if="{{gapNote}}" class="gap-note tiny">{{gapNote}}</view>
+  </view>
+
+  <!-- ========== 分类构成 ========== -->
+  <view class="card">
+    <view class="card-title">支出构成</view>
+
+    <block wx:if="{{categories.length}}">
+      <view wx:for="{{categories}}" wx:key="name" class="cat-row">
+        <view class="cat-head">
+          <text class="body">{{item.name}}</text>
+          <text class="body amount">{{item.amountText}}</text>
+        </view>
+        <view class="cat-bar">
+          <view class="cat-bar-fill" style="width: {{item.pct}}%"></view>
+        </view>
+        <view class="tiny">{{item.count}} 笔 · {{item.pctText}}</view>
+      </view>
+    </block>
+
+    <view wx:elif="{{hasData}}" class="tiny">这段时间没有计入支出的账</view>
+    <view wx:else class="empty">
+      <view class="empty-title">这段时间没有账</view>
+      <view>换个粒度或翻到别的期间看看</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="row">
+      <text class="row-label">笔数</text>
+      <text class="row-value">{{count}}</text>
+    </view>
+    <view class="btn btn-ghost btn-block go-list" hover-class="btn-hover" bindtap="onGoList">看这个月的明细</view>
+  </view>
+
+</view>

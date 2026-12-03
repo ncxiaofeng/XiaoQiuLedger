@@ -1,0 +1,15 @@
+<!-- 明细一行：左边标题/副标题，右边金额 -->
+<view class="tx-item tappable" hover-class="tappable-hover" bindtap="onTap" bindlongpress="onLongPress">
+  <view class="tx-left">
+    <view class="tx-title-line">
+      <text class="tx-title">{{view.title}}</text>
+      <text wx:if="{{view.showTag}}" class="tag {{view.tagCls}}">{{view.tagText}}</text>
+      <text wx:if="{{view.isDeleted}}" class="tag tag-danger">已删除</text>
+    </view>
+    <view class="tx-meta-line">
+      <text class="tiny tx-meta">{{view.metaText}}</text>
+      <text wx:if="{{showDate}}" class="tiny">· {{view.dateLabel}}</text>
+    </view>
+  </view>
+  <view class="tx-amount amount {{view.amountCls}}">{{view.amountText}}</view>
+</view>

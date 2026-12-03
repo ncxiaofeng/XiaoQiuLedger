@@ -1,0 +1,30 @@
+# 依赖与构建产物
+node_modules/
+dist/
+*.ipa
+*.apk
+
+# 本地 npm 缓存。默认缓存在用户目录，但在受限环境里那里可能写不进去，
+# 于是要用 `npm install --cache ./.npm-cache` 指到仓库里 —— 那是临时产物，
+# 绝不能进版本库（一百多 MB）。
+.npm-cache/
+
+# 原生平台缓存与自动生成物
+# ⚠️ 只忽略构建产物，**不忽略 ios/ 与 android/ 本身** ——
+# 那两个目录里有 Capacitor 生成的原生工程文件（Info.plist、AndroidManifest.xml、
+# 签名配置引用等），它们必须进版本库；被忽略的只是编译中间物。
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+android/.gradle/
+android/app/build/
+
+# 小程序本地私有配置
+project.private.config.json
+
+# 编辑器与系统文件
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

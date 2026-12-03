@@ -1,0 +1,113 @@
+<view class="page {{themeClass}} has-actionbar has-actionbar-tab">
+
+  <!-- ========== 撤销条：删除之后贴在顶部，直到用户无视它 ========== -->
+  <view wx:if="{{undoLabel}}" class="undo-bar">
+    <text class="small">{{undoLabel}}</text>
+    <view class="undo-actions">
+      <text class="undo-btn" bindtap="onUndo">撤销</text>
+      <text class="undo-close" bindtap="onDismissUndo">✕</text>
+    </view>
+  </view>
+
+  <!-- ========== 筛选 ========== -->
+  <view class="filter">
+    <view class="field">
+      <input class="field-input keyword" value="{{keyword}}" bindinput="onKeyword"
+             placeholder="搜索备注 / 分类 / 账户" confirm-type="search" />
+    </view>
+
+    <scroll-view class="chip-bar" scroll-x enable-flex>
+      <view wx:for="{{typeFilters}}" wx:key="id"
+            class="chip option {{item.active ? 'option-active' : ''}}"
+            data-id="{{item.id}}" bindtap="onTypeFilter">{{item.label}}</view>
+    </scroll-view>
+
+    <scroll-view class="chip-bar" scroll-x enable-flex>
+      <view wx:for="{{monthChips}}" wx:key="key"
+            class="chip option {{item.active ? 'option-active' : ''}}"
+            data-ym="{{item.ym}}" bindtap="onMonthFilter">{{item.label}}</view>
+    </scroll-view>
+
+    <scroll-view class="chip-bar" scroll-x enable-flex>
+      <view wx:for="{{accountChips}}" wx:key="key"
+            class="chip option {{item.active ? 'option-active' : ''}}"
+            data-id="{{item.id}}" bindtap="onAccountFilter">{{item.name}}</view>
+    </scroll-view>
+
+    <view class="filter-sum">
+      <text class="tiny">共 {{count}} 笔</text>
+      <text class="tiny">收 {{sumInText}} · 支 {{sumOutText}}</text>
+      <text wx:if="{{hasFilter}}" class="tiny clear" bindtap="onClearFilter">清空筛选</text>
+    </view>
+
+    <!-- 批量改账户：筛了某个账户之后才出现。
+         "这些记录该归到别的账户"从来不是"全部记录"，而是"这张卡上的一批"。 -->
+    <view wx:if="{{accountFilterName && count}}" class="move-bar tappable" hover-class="tappable-hover"
+          bindtap="onOpenMove">
+      <text class="small">把「{{accountFilterName}}」这 {{count}} 笔改到别的账户</text>
+      <text class="tiny">›</text>
+    </view>
+  </view>
+
+  <!-- ========== 列表：按日分组 ========== -->
+  <block wx:if="{{groups.length}}">
+    <view wx:for="{{groups}}" wx:key="date" class="card day-card">
+      <view class="day-head">
+        <text class="small">{{item.dateLabel}}</text>
+        <text wx:if="{{item.showTotal}}" class="small amount {{item.totalCls}}">{{item.totalText}}</text>
+      </view>
+      <transaction-item wx:for="{{item.items}}" wx:for-item="tx" wx:key="id" view="{{tx}}"
+                        bind:rowtap="onRowTap" bind:rowmenu="onRowMenu"></transaction-item>
+    </view>
+  </block>
+
+  <view wx:else class="empty">
+    <view class="empty-title">{{hasFilter ? '没有符合条件的记录' : '还没有记录'}}</view>
+    <view>{{hasFilter ? '换个筛选条件试试' : '点下面的「记一笔」开始'}}</view>
+  </view>
+
+  <!-- ========== 批量改账户弹层 ========== -->
+  <view wx:if="{{moveSheet}}" class="sheet-mask" catchtap="onCloseMove" catchtouchmove="onNoop">
+    <view class="sheet" catchtap="onNoop">
+      <view class="sheet-title">「{{accountFilterName}}」这 {{count}} 笔改到哪个账户</view>
+      <view class="tiny">转账只会搬「{{accountFilterName}}」这一侧，另一侧不动。改完两个账户的余额会跟着变。</view>
+
+      <block wx:if="{{formAccounts.length}}">
+        <view class="options mt">
+          <view wx:for="{{formAccounts}}" wx:key="id" class="option"
+                data-index="{{index}}" bindtap="onPickMoveTarget">{{item.name}}</view>
+        </view>
+      </block>
+      <view wx:else class="tiny mt">还没有别的账户，下面直接建一个。</view>
+
+      <view class="divider"></view>
+      <view class="tiny">新建一个账户，把这些账搬进去（种类默认"现金"，之后能在账户页改）：</view>
+      <view class="field">
+        <input class="field-input" value="{{moveNewName}}" bindinput="onMoveNewName" placeholder="账户名，如：零钱通" />
+      </view>
+      <view class="field">
+        <text class="field-label">现在有多少钱（可留空）</text>
+        <input class="field-input" type="digit" value="{{moveNewBalance}}"
+               bindinput="onMoveNewBalance" placeholder="留空 = 按搬过去的流水算" />
+      </view>
+      <view class="btn btn-primary btn-block mt" hover-class="btn-hover" bindtap="onCreateAndMove">
+        新建「{{moveNewName}}」并搬过去
+      </view>
+
+      <view class="sheet-actions">
+        <view class="btn btn-ghost" hover-class="btn-hover" bindtap="onCloseMove">取消</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 记一笔 ========== -->
+  <view class="actionbar actionbar-tab">
+    <view class="btn btn-primary btn-block" hover-class="btn-hover" bindtap="onAdd">记一笔</view>
+  </view>
+
+  <transaction-form show="{{formShow}}" accounts="{{formAccounts}}" balances="{{balances}}"
+                    categories="{{categories}}" settings="{{settings}}" today="{{today}}"
+                    edit-tx="{{editTx}}" edit-id="{{editId}}"
+                    bind:submit="onFormSubmit" bind:close="onFormClose"></transaction-form>
+
+</view>
